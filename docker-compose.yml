@@ -1,51 +1,41 @@
 services:
 
-  zabbix-server:
-    image: zabbix/zabbix-server-mysql:latest
-    container_name: zabbix-server
+  nginx:
+    image: nginx:latest
+    container_name: nginx
     restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      DB_SERVER_HOST: ${DB_SERVER_HOST}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     ports:
-      - "10051:10051"
-    networks:
-      - todimonet
-
-  zabbix-web:
-    image: zabbix/zabbix-web-nginx-mysql:latest
-    container_name: zabbix-web
-    restart: unless-stopped
+      - "80:80"
+    volumes:
+      - ./site:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
     depends_on:
-      - zabbix-server
-    env_file:
-      - .env
-    environment:
-      ZBX_SERVER_HOST: zabbix-server
-      DB_SERVER_HOST: ${DB_SERVER_HOST}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      PHP_TZ: America/Sao_Paulo
-    ports:
-      - "8080:8080"
+      - php
     networks:
       - todimonet
 
-  zabbix-agent:
-    image: zabbix/zabbix-agent2:latest
-    container_name: zabbix-agent
+  php:
+    build: ./php
+    container_name: php
+    restart: unless-stopped
+    volumes:
+      - ./site:/var/www/html
+    networks:
+      - todimonet
+
+  mariadb:
+    image: mariadb:11
+    container_name: mariadb
     restart: unless-stopped
     environment:
-      ZBX_SERVER_HOST: zabbix-server
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - ./mariadb:/var/lib/mysql
     networks:
       - todimonet
 
 networks:
   todimonet:
-    external: true
-    name: todimoti_todimonet
